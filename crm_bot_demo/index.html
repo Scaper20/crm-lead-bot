@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrightPath Academy | Student Enquiries</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --muted: #64748b;
+      --text: #e5eef9;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --line: rgba(255,255,255,0.1);
+      --white: #fff;
+      --soft: #f8fafc;
+      --dark: #0b1220;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #020617 0%, #0f172a 100%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1100px, calc(100% - 32px)); margin: 0 auto; }
+    .nav {
+      position: sticky; top: 0; z-index: 30;
+      backdrop-filter: blur(12px);
+      background: rgba(2,6,23,0.8);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-wrap {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 0;
+    }
+    .brand { font-weight: 800; letter-spacing: .3px; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 18px; color: #cbd5e1; font-size: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 0; border-radius: 12px; padding: 12px 18px;
+      font-weight: 700; cursor: pointer;
+      transition: .2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #082f49; }
+    .btn-secondary { background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--line); }
+    .hero {
+      padding: 72px 0 48px;
+      display: grid; grid-template-columns: 1.2fr .8fr; gap: 28px; align-items: center;
+    }
+    .hero-card, .section-card, .stats, .cta, .chat-window, .admin-preview {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    .hero-copy h1 {
+      font-size: clamp(2.1rem, 5vw, 4rem);
+      line-height: 1.05;
+      margin: 0 0 18px;
+    }
+    .hero-copy p { color: #cbd5e1; margin: 0 0 22px; max-width: 640px; }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .hero-card { padding: 26px; }
+    .badge {
+      display: inline-block; padding: 8px 12px; border-radius: 999px;
+      background: rgba(56,189,248,.14); color: #7dd3fc; font-weight: 700; font-size: 12px;
+      margin-bottom: 16px;
+    }
+    .hero-list { margin: 18px 0 0; padding: 0; list-style: none; }
+    .hero-list li {
+      padding: 10px 0; border-bottom: 1px dashed rgba(255,255,255,.1);
+      display: flex; justify-content: space-between; gap: 12px;
+    }
+    .hero-list li:last-child { border-bottom: 0; }
+    section { padding: 18px 0 24px; }
+    .section-head { margin-bottom: 18px; }
+    .section-head h2 { margin: 0 0 6px; font-size: 1.7rem; }
+    .section-head p { margin: 0; color: #94a3b8; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 18px; }
+    .section-card { padding: 20px; }
+    .section-card h3 { margin-top: 0; }
+    .muted { color: #94a3b8; }
+    .stats { padding: 20px; display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+    .stat { padding: 6px 0; }
+    .stat strong { display: block; font-size: 1.7rem; }
+    .cta {
+      padding: 24px; margin: 26px 0 60px;
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    }
+    footer { padding: 18px 0 50px; color: #94a3b8; font-size: 14px; }
+
+    .floating-chat {
+      position: fixed; right: 20px; bottom: 20px; z-index: 40;
+      width: min(380px, calc(100vw - 24px));
+    }
+    .chat-toggle {
+      width: 100%; background: linear-gradient(135deg, #38bdf8, #22c55e); color: #082f49;
+      padding: 14px 16px; border-radius: 18px; border: 0; font-weight: 800; cursor: pointer;
+      box-shadow: 0 10px 30px rgba(14,165,233,.25);
+    }
+    .chat-window {
+      margin-top: 12px; overflow: hidden;
+      display: none;
+    }
+    .chat-window.open { display: block; }
+    .chat-header {
+      background: rgba(255,255,255,0.05);
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+    .chat-header strong { display: block; }
+    .chat-header span { color: #94a3b8; font-size: 12px; }
+    .chat-body {
+      height: 360px; overflow-y: auto; padding: 16px; background: rgba(2,6,23,0.38);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .bubble {
+      max-width: 85%; padding: 11px 13px; border-radius: 16px; font-size: 14px;
+      white-space: pre-wrap;
+    }
+    .bot { background: rgba(255,255,255,.08); align-self: flex-start; }
+    .user { background: rgba(56,189,248,.18); align-self: flex-end; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      border: 1px solid rgba(56,189,248,.3); background: rgba(56,189,248,.08); color: #c8ecfb;
+      padding: 9px 11px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    }
+    .chat-input {
+      padding: 12px; display: flex; gap: 8px; border-top: 1px solid var(--line);
+      background: rgba(15,23,42,.88);
+    }
+    .chat-input input {
+      flex: 1; background: rgba(255,255,255,.06); border: 1px solid var(--line); color: var(--text);
+      padding: 12px 14px; border-radius: 12px; outline: none;
+    }
+    .chat-input button {
+      border: 0; border-radius: 12px; padding: 0 16px; background: var(--accent); color: #082f49; font-weight: 800;
+      cursor: pointer;
+    }
+    .admin-preview {
+      padding: 18px; margin-top: 18px;
+    }
+    .admin-preview code {
+      background: rgba(255,255,255,.06); padding: 3px 7px; border-radius: 8px;
+      font-size: 12px;
+    }
+    @media (max-width: 850px) {
+      .hero, .grid-3, .grid-2, .stats, .cta { grid-template-columns: 1fr; display: grid; }
+      .nav-links { display: none; }
+      .cta { justify-content: start; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="container nav-wrap">
+      <div class="brand">BrightPath <span>Academy</span></div>
+      <div class="nav-links">
+        <a href="#courses">Courses</a>
+        <a href="#timings">Timings</a>
+        <a href="#contact">Contact</a>
+        <a href="admin.html">Leads</a>
+      </div>
+      <a href="#contact" class="btn btn-primary">Book a Free Consultation</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="badge">Admissions Open • Chat assistant included</div>
+        <h1>Helping students find the right course, faster.</h1>
+        <p>
+          BrightPath Academy offers structured classes for Maths, English, Science, Coding, and exam prep.
+          Students can ask questions instantly through the chatbot, and every qualified enquiry is saved for follow-up.
+        </p>
+        <div class="hero-actions">
+          <a href="#courses" class="btn btn-primary">Explore Courses</a>
+          <a href="#contact" class="btn btn-secondary">Talk to Admissions</a>
+        </div>
+      </div>
+      <div class="hero-card">
+        <h3 style="margin-top:0">What the CRM bot handles</h3>
+        <p class="muted">A simple chatbot flow that answers FAQs and collects lead data in a structured format.</p>
+        <ul class="hero-list">
+          <li><span>Answer basic questions</span><strong>Courses, fees, timings</strong></li>
+          <li><span>Capture lead details</span><strong>Name, phone, grade, interest</strong></li>
+          <li><span>Store enquiries safely</span><strong>Browser demo / DB-ready</strong></li>
+          <li><span>View leads easily</span><strong>Admin dashboard + export</strong></li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <div class="stats">
+        <div class="stat"><strong>5+</strong><span class="muted">Course categories</span></div>
+        <div class="stat"><strong>24/7</strong><span class="muted">Lead capture availability</span></div>
+        <div class="stat"><strong>1-click</strong><span class="muted">Lead export from admin view</span></div>
+      </div>
+    </section>
+
+    <section id="courses">
+      <div class="section-head">
+        <h2>Courses</h2>
+        <p>Simple overview for parents and students.</p>
+      </div>
+      <div class="grid-3">
+        <article class="section-card">
+          <h3>Primary Support</h3>
+          <p class="muted">Foundational Maths, English, and verbal reasoning for Grades 3–6.</p>
+        </article>
+        <article class="section-card">
+          <h3>Junior Secondary</h3>
+          <p class="muted">Maths, Basic Science, English, and exam preparation support.</p>
+        </article>
+        <article class="section-card">
+          <h3>Senior Secondary</h3>
+          <p class="muted">WAEC, NECO, JAMB, Maths, Physics, Chemistry, Biology, and English.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="timings">
+      <div class="section-head">
+        <h2>Class Timings</h2>
+        <p>Flexible slots for weekdays and weekends.</p>
+      </div>
+      <div class="grid-2">
+        <article class="section-card">
+          <h3>Weekday Sessions</h3>
+          <p class="muted">Monday to Friday • 4:00 PM – 6:00 PM</p>
+        </article>
+        <article class="section-card">
+          <h3>Weekend Sessions</h3>
+          <p class="muted">Saturday • 10:00 AM – 1:00 PM</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="contact">
+      <div class="section-head">
+        <h2>Contact & Enrollment</h2>
+        <p>The bot also collects these details automatically and sends them to the lead list.</p>
+      </div>
+      <div class="grid-2">
+        <article class="section-card">
+          <h3>Admissions Desk</h3>
+          <p class="muted">Phone: +234 800 000 0000<br>Email: hello@brightpathacademy.demo</p>
+        </article>
+        <article class="section-card">
+          <h3>What happens next</h3>
+          <p class="muted">Open the chatbot, answer a few questions, and the enquiry is saved instantly for follow-up.</p>
+        </article>
+      </div>
+      <div class="admin-preview">
+        <strong>Demo note:</strong>
+        <p class="muted" style="margin:8px 0 0">
+          This prototype stores leads in the browser for demo purposes. In the real build, the same flow would be connected to a secure backend and database.
+          View saved demo leads at <a href="admin.html"><code>admin.html</code></a>.
+        </p>
+      </div>
+    </section>
+
+    <div class="cta">
+      <div>
+        <h3 style="margin:0 0 6px">Need help choosing the right class?</h3>
+        <div class="muted">Chat with the admissions assistant and leave your details for follow-up.</div>
+      </div>
+      <button class="btn btn-primary" onclick="openChat()">Open Chatbot</button>
+    </div>
+  </main>
+
+  <footer class="container">
+    Demo built to showcase a landing page + chatbot + lightweight CRM workflow.
+  </footer>
+
+  <div class="floating-chat">
+    <button class="chat-toggle" onclick="toggleChat()">💬 Student Enquiry Assistant</button>
+    <div id="chatWindow" class="chat-window">
+      <div class="chat-header">
+        <div>
+          <strong>Admissions Chatbot</strong>
+          <span>Answers FAQs and captures leads</span>
+        </div>
+        <button class="btn btn-secondary" style="padding:8px 12px" onclick="resetDemo()">Reset</button>
+      </div>
+      <div class="chat-body" id="chatBody"></div>
+      <div class="chat-input">
+        <input id="chatInput" type="text" placeholder="Type your message..." />
+        <button onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'crmBotLeadsDemo';
+    const chatWindow = document.getElementById('chatWindow');
+    const chatBody = document.getElementById('chatBody');
+    const chatInput = document.getElementById('chatInput');
+
+    const state = {
+      open: false,
+      stage: 'idle',
+      lead: {
+        source: 'Admissions Chatbot',
+        status: 'New',
+        notes: ''
+      }
+    };
+
+    const faq = {
+      courses: 'We offer Primary Support, Junior Secondary, and Senior Secondary coaching, including exam prep.',
+      timings: 'Weekday classes run from 4:00 PM to 6:00 PM, and weekend classes hold on Saturdays from 10:00 AM to 1:00 PM.',
+      fees: 'Fees depend on the course and class level. I can collect your details and the admissions team will send the full breakdown.',
+      contact: 'You can reach the admissions desk at +234 800 000 0000 or continue here and I’ll save your enquiry.'
+    };
+
+    function toggleChat() {
+      state.open = !state.open;
+      chatWindow.classList.toggle('open', state.open);
+      if (state.open && chatBody.children.length === 0) startConversation();
+    }
+
+    function openChat() {
+      state.open = true;
+      chatWindow.classList.add('open');
+      if (chatBody.children.length === 0) startConversation();
+    }
+
+    function addBubble(text, type = 'bot') {
+      const bubble = document.createElement('div');
+      bubble.className = `bubble ${type}`;
+      bubble.textContent = text;
+      chatBody.appendChild(bubble);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function addChips(options) {
+      const wrap = document.createElement('div');
+      wrap.className = 'chip-row';
+      options.forEach(option => {
+        const chip = document.createElement('button');
+        chip.className = 'chip';
+        chip.textContent = option;
+        chip.onclick = () => sendMessage(option);
+        wrap.appendChild(chip);
+      });
+      chatBody.appendChild(wrap);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function startConversation() {
+      addBubble('Hi! I can answer questions about courses, timings, and fees, or help you register your interest.');
+      addBubble('Choose one option below or type your question.');
+      addChips(['Courses', 'Timings', 'Fees', 'Register Interest']);
+      state.stage = 'idle';
+    }
+
+    function normalise(text) {
+      return text.trim().toLowerCase();
+    }
+
+    function sendMessage(forcedText) {
+      const text = (forcedText || chatInput.value).trim();
+      if (!text) return;
+      addBubble(text, 'user');
+      chatInput.value = '';
+      handleInput(text);
+    }
+
+    function handleInput(input) {
+      const text = normalise(input);
+
+      if (state.stage === 'idle') {
+        if (text.includes('course')) {
+          addBubble(faq.courses);
+          addChips(['Timings', 'Fees', 'Register Interest']);
+          return;
+        }
+        if (text.includes('timing') || text.includes('time')) {
+          addBubble(faq.timings);
+          addChips(['Courses', 'Fees', 'Register Interest']);
+          return;
+        }
+        if (text.includes('fee') || text.includes('price') || text.includes('cost')) {
+          addBubble(faq.fees);
+          addChips(['Register Interest', 'Courses', 'Timings']);
+          return;
+        }
+        if (text.includes('contact')) {
+          addBubble(faq.contact);
+          addChips(['Register Interest']);
+          return;
+        }
+        if (text.includes('register') || text.includes('interest') || text.includes('apply') || text.includes('admission')) {
+          state.stage = 'name';
+          addBubble('Great. Let’s save your enquiry. What is your full name?');
+          return;
+        }
+        addBubble('I can help with courses, timings, fees, or save your enquiry. Type one of those or tap an option.');
+        addChips(['Courses', 'Timings', 'Fees', 'Register Interest']);
+        return;
+      }
+
+      if (state.stage === 'name') {
+        state.lead.name = input.trim();
+        state.stage = 'phone';
+        addBubble('Thanks. Please enter your phone number.');
+        return;
+      }
+
+      if (state.stage === 'phone') {
+        state.lead.phone = input.trim();
+        state.stage = 'grade';
+        addBubble('What class or grade is the student in?');
+        return;
+      }
+
+      if (state.stage === 'grade') {
+        state.lead.grade = input.trim();
+        state.stage = 'interest';
+        addBubble('Which subject or course is the student interested in?');
+        return;
+      }
+
+      if (state.stage === 'interest') {
+        state.lead.interest = input.trim();
+        state.stage = 'notes';
+        addBubble('Any extra note? You can type one now or reply with “skip”.');
+        return;
+      }
+
+      if (state.stage === 'notes') {
+        state.lead.notes = text === 'skip' ? '' : input.trim();
+        state.lead.createdAt = new Date().toISOString();
+        saveLead(state.lead);
+        const firstName = (state.lead.name || 'there').split(' ')[0];
+        addBubble(`Done, ${firstName}. Your enquiry has been saved and the admissions team can now follow up.`);
+        addBubble('For this demo, you can open the admin page to view the lead record.');
+        addChips(['Courses', 'Timings', 'Fees']);
+        state.stage = 'idle';
+        state.lead = { source: 'Admissions Chatbot', status: 'New', notes: '' };
+      }
+    }
+
+    function getLeads() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function saveLead(lead) {
+      const leads = getLeads();
+      leads.unshift({ id: crypto.randomUUID(), ...lead });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
+    }
+
+    function resetDemo() {
+      chatBody.innerHTML = '';
+      state.stage = 'idle';
+      state.lead = { source: 'Admissions Chatbot', status: 'New', notes: '' };
+      startConversation();
+    }
+
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+  </script>
+</body>
+</html>

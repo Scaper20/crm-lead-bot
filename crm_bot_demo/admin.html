@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRM Bot Demo | Lead Dashboard</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --card: #0f172a;
+      --line: rgba(255,255,255,.1);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Inter, Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #020617 0%, #0f172a 100%);
+      color: var(--text);
+    }
+    .container { width: min(1150px, calc(100% - 32px)); margin: 0 auto; }
+    .topbar {
+      padding: 22px 0; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      flex-wrap: wrap;
+    }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      border: 0; border-radius: 12px; padding: 11px 15px; font-weight: 800; cursor: pointer;
+    }
+    .primary { background: var(--accent); color: #082f49; }
+    .secondary { background: rgba(255,255,255,.06); color: var(--text); border: 1px solid var(--line); }
+    .danger { background: rgba(248,113,113,.12); color: #fecaca; border: 1px solid rgba(248,113,113,.25); }
+    .panel {
+      background: rgba(15,23,42,.85); border: 1px solid var(--line); border-radius: 24px; padding: 20px;
+      box-shadow: 0 14px 40px rgba(0,0,0,.18);
+    }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 8px 0 20px; }
+    .stat { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+    .stat strong { display: block; font-size: 1.6rem; }
+    .muted { color: var(--muted); }
+    .filters {
+      display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; margin: 16px 0 18px;
+    }
+    input, select {
+      width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(255,255,255,.05); color: var(--text); outline: none;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      text-align: left; padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: top;
+      font-size: 14px;
+    }
+    th { color: #cbd5e1; font-size: 13px; letter-spacing: .3px; }
+    .pill {
+      display: inline-block; padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(34,197,94,.14); color: #86efac;
+    }
+    .empty {
+      padding: 32px 12px; text-align: center; color: var(--muted);
+    }
+    a { color: inherit; text-decoration: none; }
+    @media (max-width: 900px) {
+      .stats, .filters { grid-template-columns: 1fr; }
+      table, thead, tbody, th, td, tr { display: block; }
+      thead { display: none; }
+      tr {
+        border: 1px solid var(--line); border-radius: 16px; margin-bottom: 12px; overflow: hidden;
+      }
+      td {
+        border-bottom: 1px solid var(--line);
+      }
+      td::before {
+        content: attr(data-label);
+        display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="topbar">
+      <div>
+        <h1 style="margin:0 0 6px">Lead Dashboard</h1>
+        <div class="muted">Demo CRM view for chatbot enquiries</div>
+      </div>
+      <div class="actions">
+        <a href="index.html" class="btn secondary">← Back to Landing Page</a>
+        <button class="btn secondary" onclick="loadSampleLeads()">Load Sample Leads</button>
+        <button class="btn primary" onclick="exportCSV()">Export CSV</button>
+        <button class="btn danger" onclick="clearAll()">Clear Demo Leads</button>
+      </div>
+    </div>
+
+    <section class="panel">
+      <div class="stats">
+        <div class="stat"><span class="muted">Total leads</span><strong id="totalCount">0</strong></div>
+        <div class="stat"><span class="muted">New</span><strong id="newCount">0</strong></div>
+        <div class="stat"><span class="muted">Unique interests</span><strong id="interestCount">0</strong></div>
+        <div class="stat"><span class="muted">Sources</span><strong id="sourceCount">0</strong></div>
+      </div>
+
+      <div class="filters">
+        <input id="searchInput" placeholder="Search by name, phone, grade, or interest" />
+        <select id="gradeFilter">
+          <option value="">All grades</option>
+        </select>
+        <select id="interestFilter">
+          <option value="">All interests</option>
+        </select>
+      </div>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Phone</th>
+              <th>Grade</th>
+              <th>Interest</th>
+              <th>Status</th>
+              <th>Source</th>
+              <th>Created</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="leadTableBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty" style="display:none">No demo leads yet. Go to the chatbot and save one.</div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'crmBotLeadsDemo';
+    const searchInput = document.getElementById('searchInput');
+    const gradeFilter = document.getElementById('gradeFilter');
+    const interestFilter = document.getElementById('interestFilter');
+    const leadTableBody = document.getElementById('leadTableBody');
+    const emptyState = document.getElementById('emptyState');
+
+    function getLeads() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function renderFilters(leads) {
+      const grades = [...new Set(leads.map(l => l.grade).filter(Boolean))].sort();
+      const interests = [...new Set(leads.map(l => l.interest).filter(Boolean))].sort();
+
+      gradeFilter.innerHTML = '<option value="">All grades</option>' + grades.map(g => `<option>${g}</option>`).join('');
+      interestFilter.innerHTML = '<option value="">All interests</option>' + interests.map(i => `<option>${i}</option>`).join('');
+    }
+
+    function updateStats(leads) {
+      document.getElementById('totalCount').textContent = leads.length;
+      document.getElementById('newCount').textContent = leads.filter(l => (l.status || '').toLowerCase() === 'new').length;
+      document.getElementById('interestCount').textContent = new Set(leads.map(l => l.interest).filter(Boolean)).size;
+      document.getElementById('sourceCount').textContent = new Set(leads.map(l => l.source).filter(Boolean)).size;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '-';
+      return new Date(iso).toLocaleString();
+    }
+
+    function renderTable() {
+      const leads = getLeads();
+      const query = searchInput.value.trim().toLowerCase();
+      const grade = gradeFilter.value;
+      const interest = interestFilter.value;
+
+      const filtered = leads.filter(lead => {
+        const matchesQuery = !query || Object.values(lead).join(' ').toLowerCase().includes(query);
+        const matchesGrade = !grade || lead.grade === grade;
+        const matchesInterest = !interest || lead.interest === interest;
+        return matchesQuery && matchesGrade && matchesInterest;
+      });
+
+      updateStats(leads);
+      emptyState.style.display = filtered.length ? 'none' : 'block';
+      leadTableBody.innerHTML = filtered.map(lead => `
+        <tr>
+          <td data-label="Name"><strong>${escapeHTML(lead.name || '-')}</strong></td>
+          <td data-label="Phone">${escapeHTML(lead.phone || '-')}</td>
+          <td data-label="Grade">${escapeHTML(lead.grade || '-')}</td>
+          <td data-label="Interest">${escapeHTML(lead.interest || '-')}</td>
+          <td data-label="Status"><span class="pill">${escapeHTML(lead.status || 'New')}</span></td>
+          <td data-label="Source">${escapeHTML(lead.source || '-')}</td>
+          <td data-label="Created">${escapeHTML(formatDate(lead.createdAt))}</td>
+          <td data-label="Notes">${escapeHTML(lead.notes || '-')}</td>
+        </tr>
+      `).join('');
+    }
+
+
+    function loadSampleLeads() {
+      const leads = getLeads();
+      if (leads.length) {
+        alert('Sample leads are only loaded when the dashboard is empty. Clear the demo leads first if needed.');
+        return;
+      }
+      const now = Date.now();
+      const samples = [
+        {
+          id: crypto.randomUUID(),
+          name: 'Adaeze Bello',
+          phone: '+234 801 234 5678',
+          grade: 'SS2',
+          interest: 'WAEC Chemistry',
+          status: 'New',
+          source: 'Admissions Chatbot',
+          createdAt: new Date(now - 3600 * 1000).toISOString(),
+          notes: 'Parent asked about weekend sessions.'
+        },
+        {
+          id: crypto.randomUUID(),
+          name: 'Daniel Okon',
+          phone: '+234 809 111 2233',
+          grade: 'JSS3',
+          interest: 'Maths Support',
+          status: 'New',
+          source: 'Admissions Chatbot',
+          createdAt: new Date(now - 7200 * 1000).toISOString(),
+          notes: 'Needs weekday evening classes.'
+        },
+        {
+          id: crypto.randomUUID(),
+          name: 'Maryam Yusuf',
+          phone: '+234 803 555 4411',
+          grade: 'Primary 6',
+          interest: 'Entrance Exam Prep',
+          status: 'New',
+          source: 'Admissions Chatbot',
+          createdAt: new Date(now - 14400 * 1000).toISOString(),
+          notes: 'Interested in starting next week.'
+        }
+      ];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
+      renderFilters(samples);
+      renderTable();
+    }
+
+    function exportCSV() {
+      const leads = getLeads();
+      if (!leads.length) {
+        alert('No leads to export yet.');
+        return;
+      }
+      const headers = ['name','phone','grade','interest','status','source','createdAt','notes'];
+      const rows = leads.map(lead => headers.map(h => csvCell(lead[h] || '')));
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'crm-bot-leads-demo.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function csvCell(value) {
+      return '"' + String(value).replaceAll('"', '""') + '"';
+    }
+
+    function clearAll() {
+      if (!confirm('Clear all demo leads?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      renderFilters([]);
+      renderTable();
+    }
+
+    function escapeHTML(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    const leads = getLeads();
+    renderFilters(leads);
+    renderTable();
+
+    searchInput.addEventListener('input', renderTable);
+    gradeFilter.addEventListener('change', renderTable);
+    interestFilter.addEventListener('change', renderTable);
+  </script>
+</body>
+</html>
